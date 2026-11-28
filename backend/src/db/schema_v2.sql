@@ -2,7 +2,9 @@
 -- Optimized for massive data accumulation (no photos for now)
 
 CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS uuid-ossp;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS cube;
+CREATE EXTENSION IF NOT EXISTS earthdistance;
 
 -- Users table
 CREATE TABLE IF NOT EXISTS users (

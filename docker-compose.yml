@@ -13,6 +13,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/src/db/migrations/001-scout.sql:/docker-entrypoint-initdb.d/02-scout.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nightlife_user -d nightlife_scanner"]
       interval: 10s

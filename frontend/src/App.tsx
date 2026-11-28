@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import Scout from './pages/Scout'
 import Map from './pages/Map'
 import EstablishmentDetail from './pages/EstablishmentDetail'
 import ContributorDashboard from './pages/Contributor/Dashboard'
@@ -11,7 +12,7 @@ interface User {
   id: string
   email: string
   username: string
-  role: 'contributor' | 'validator' | 'admin'
+  role: string
 }
 
 function App() {
@@ -50,11 +51,12 @@ function App() {
   return (
     <Router>
       <Routes>
+        <Route path="/scout" element={<Scout role={user?.role} />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
         <Route path="/register" element={<Register onRegister={handleLogin} />} />
         <Route path="/" element={<Map user={user} onLogout={handleLogout} />} />
         <Route path="/establishment/:id" element={<EstablishmentDetail user={user} />} />
-        {token && (
+        {token && user && (
           <Route path="/contributor" element={<ContributorDashboard user={user} token={token} />} />
         )}
       </Routes>

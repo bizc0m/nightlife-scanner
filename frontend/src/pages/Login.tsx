@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import './Auth.css'
 
@@ -16,6 +16,7 @@ interface LoginProps {
 
 const Login = ({ onLogin }: LoginProps) => {
   const navigate = useNavigate()
+  const from = useLocation().state?.from === '/scout' ? '/scout' : '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -27,13 +28,13 @@ const Login = ({ onLogin }: LoginProps) => {
     setLoading(true)
 
     try {
-      const response = await axios.post('http://localhost:3001/api/auth/login', {
+      const response = await axios.post('/api/auth/login', {
         email,
         password
       })
 
       onLogin(response.data.user, response.data.token)
-      navigate('/')
+      navigate(from)
     } catch (err: any) {
       setError(err.response?.data?.error || 'Login failed')
     } finally {
@@ -77,7 +78,7 @@ const Login = ({ onLogin }: LoginProps) => {
           </form>
 
           <p className="auth-link">
-            Don't have an account? <a href="/register">Create one</a>
+            Don't have an account? <Link to="/register" state={{ from }}>Create one</Link>
           </p>
         </div>
       </div>

@@ -20,6 +20,19 @@ export interface Establishment {
   status?: string;
 }
 
+// Only these identifiers may enter dynamic SET clauses for venue edits.
+const editable = new Set([
+  'city_id', 'name', 'name_normalized', 'address', 'latitude', 'longitude', 'type',
+  'description', 'phone', 'website', 'google_place_id', 'google_rating', 'google_reviews_count',
+  'foursquare_id', 'foursquare_rating', 'music_type', 'crowd_type', 'noise_level', 'price_tier',
+  'atmosphere_tags', 'status', 'source_data', 'last_scraped_at'
+]);
+export function validVenueEdits(value: unknown): value is Partial<Establishment> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length > 0 && keys.every(key => editable.has(key));
+}
+
 export class EstablishmentService {
   async createEstablishment(establishment: Establishment) {
     const id = uuidv4();
@@ -46,7 +59,10 @@ export class EstablishmentService {
   }
 
   async getEstablishmentsByCity(city_id: string, filters?: { rating_min?: number; type?: string | string[]; validated_only?: boolean }) {
-    let query = 'SELECT * FROM establishments WHERE city_id = $1';
+    let query = `SELECT e.*, d.available_until AS help_until FROM establishments e
+      JOIN cities c ON c.id=e.city_id
+      LEFT JOIN venue_duties d ON d.establishment_id=e.id AND d.available_until > now() AND e.status='validated'
+      WHERE (c.id::text=$1 OR lower(c.name)=lower($1))`;
     const params: any[] = [city_id];
 
     if (filters?.rating_min) {

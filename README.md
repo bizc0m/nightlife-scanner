@@ -59,7 +59,6 @@ A comprehensive platform to discover, map, and share information about nightlife
 1. **Clone and setup**
 ```bash
 cd nightlife-scanner
-npm install
 cd backend && npm install
 cd ../frontend && npm install
 ```
@@ -234,3 +233,11 @@ For issues or questions:
 ## Credits
 
 Built with ❤️ for nightlife enthusiasts everywhere.
+
+## Parcours Scout (Night Intel / Rub1x)
+
+Depuis la carte, **Scanner un lieu** affiche les fiches dans un rayon de 300 m après accord de géolocalisation. Le QR affiché sur chaque fiche ouvre aussi son adresse depuis l’appareil photo. Un Scout connecté peut proposer un lieu absent ou saisir ses coordonnées à la main. Une proposition apparaît dans la file du validateur.
+
+Le validateur vérifie la fiche et désigne un compte par son pseudo. Depuis sa propre session, ce responsable confirme sa présence et sa durée de permanence. Il peut la terminer avant l’heure. Le repère vert sur la carte et la fiche indiquent la disponibilité sur place. La permanence expire côté serveur. Cette version ne transmet pas de SOS.
+
+Pour une base existante, appliquer une fois la migration avec `docker compose exec -T postgres psql -U nightlife_user -d nightlife_scanner -v ON_ERROR_STOP=1 < backend/src/db/migrations/001-scout.sql`. Docker Compose la charge automatiquement sur une base neuve. En production, définir un secret JWT privé, servir le site en HTTPS et router `/api` vers Express. En développement, Vite relaie ces requêtes vers le port 3001.
