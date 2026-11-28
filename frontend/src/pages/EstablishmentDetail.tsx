@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import VenueDuty from './VenueDuty'
 import './EstablishmentDetail.css'
 
 interface User {
@@ -134,6 +135,7 @@ const EstablishmentDetail = ({ user }: EstablishmentDetailProps) => {
           </div>
 
           <div className="sidebar">
+            <VenueDuty key={establishment.id} id={establishment.id} role={user?.role} onValidated={() => setEstablishment({ ...establishment, status: 'validated' })} />
             {user && (
               <div className="action-card">
                 <h3>Contribute</h3>

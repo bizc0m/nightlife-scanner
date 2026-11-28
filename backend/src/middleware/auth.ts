@@ -1,5 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
+
+// Local development sessions last for the lifetime of the server.
+if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET must be configured in production');
+}
+export const sessionSecret = process.env.JWT_SECRET || randomBytes(32).toString('hex');
 
 export interface AuthRequest extends Request {
   user?: {
@@ -17,7 +25,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    const decoded = jwt.verify(token, sessionSecret);
     req.user = decoded as any;
     next();
   } catch (error) {

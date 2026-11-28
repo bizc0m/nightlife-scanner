@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { sessionSecret } from '../middleware/auth';
 import pool from '../db/connection';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -30,7 +31,7 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const token = jwt.sign(
       { id: result.rows[0].id, email: result.rows[0].email, role: result.rows[0].role },
-      process.env.JWT_SECRET || 'secret'
+      sessionSecret
     ) as string;
 
     res.status(201).json({ user: result.rows[0], token });
@@ -63,7 +64,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET || 'secret'
+      sessionSecret
     ) as string;
 
     res.json({ user: { id: user.id, email: user.email, username: user.username, role: user.role }, token });

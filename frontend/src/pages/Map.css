@@ -131,3 +131,7 @@
     min-width: 120px;
   }
 }
+
+.help-marker { background: #176146; color: white; text-align: center; font: bold 22px/26px sans-serif;
+  border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 5px #0005; }
+.header-actions { flex-wrap: wrap; }

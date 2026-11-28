@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../db/connection';
+import { validVenueEdits } from '../services/establishment.service';
 import { authMiddleware, requireRole, AuthRequest } from '../middleware/auth';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -89,6 +90,7 @@ router.patch('/:contributionId/approve', authMiddleware, requireRole(['validator
       // Get the contribution
       const contribResult = await client.query('SELECT * FROM contributions WHERE id = $1', [contributionId]);
       if (contribResult.rows.length === 0) {
+        await client.query('ROLLBACK');
         return res.status(404).json({ error: 'Contribution not found' });
       }
 
@@ -102,7 +104,11 @@ router.patch('/:contributionId/approve', authMiddleware, requireRole(['validator
 
       // Apply the change to the establishment
       if (contrib.contribution_type === 'edit') {
-        const newValue = JSON.parse(contrib.new_value);
+        const newValue = typeof contrib.new_value === 'string' ? JSON.parse(contrib.new_value) : contrib.new_value;
+        if (!validVenueEdits(newValue)) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({ error: 'Invalid venue fields' });
+        }
         const updateQuery = `UPDATE establishments SET ${Object.keys(newValue).map((k, i) => `${k} = $${i + 1}`).join(', ')} WHERE id = $${Object.keys(newValue).length + 1}`;
         await client.query(updateQuery, [...Object.values(newValue), contrib.establishment_id]);
       }

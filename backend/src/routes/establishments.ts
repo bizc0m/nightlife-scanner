@@ -1,6 +1,6 @@
 import express from 'express';
-import { EstablishmentService } from '../services/establishment.service';
-import { authMiddleware, requireRole } from '../middleware/auth';
+import { EstablishmentService, validVenueEdits } from '../services/establishment.service';
+import { authMiddleware, requireRole, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 const establishmentService = new EstablishmentService();
@@ -63,8 +63,9 @@ router.get('/nearby/:latitude/:longitude', async (req, res) => {
 });
 
 // Create establishment (contributors)
-router.post('/', authMiddleware, requireRole(['contributor', 'validator', 'admin']), async (req, res) => {
+router.post('/', authMiddleware, requireRole(['contributor', 'validator', 'admin']), async (req: AuthRequest, res) => {
   try {
+    if (req.user!.role === 'contributor' && req.body?.status && req.body.status !== 'unvalidated' && req.body.status !== 'pending_validation') return res.sendStatus(403);
     const establishment = await establishmentService.createEstablishment(req.body);
     res.status(201).json(establishment);
   } catch (error) {
@@ -73,10 +74,12 @@ router.post('/', authMiddleware, requireRole(['contributor', 'validator', 'admin
 });
 
 // Update establishment
-router.patch('/:id', authMiddleware, requireRole(['contributor', 'validator', 'admin']), async (req, res) => {
+router.patch('/:id', authMiddleware, requireRole(['contributor', 'validator', 'admin']), async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const idStr = Array.isArray(id) ? id[0] : id;
+    if (!validVenueEdits(req.body)) return res.sendStatus(400);
+    if (req.user!.role === 'contributor' && 'status' in req.body) return res.sendStatus(403);
     const updated = await establishmentService.updateEstablishment(idStr, req.body);
 
     if (!updated) {

@@ -1,0 +1,8 @@
+CREATE EXTENSION IF NOT EXISTS cube;
+CREATE EXTENSION IF NOT EXISTS earthdistance;
+
+CREATE TABLE IF NOT EXISTS venue_duties (
+  establishment_id UUID PRIMARY KEY REFERENCES establishments(id) ON DELETE CASCADE,
+  responsible_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  available_until TIMESTAMPTZ
+);

@@ -17,6 +17,7 @@ interface Establishment {
   name: string
   latitude: number
   longitude: number
+  help_until?: string
   google_rating: number
   address: string
   type: string
@@ -31,34 +32,41 @@ const Map = ({ user, onLogout }: MapProps) => {
   const navigate = useNavigate()
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [loading, setLoading] = useState(true)
+  const [unavailable, setUnavailable] = useState(false)
   const [city, setCity] = useState('Paris')
-  const [ratingFilter, setRatingFilter] = useState(3)
+  const [ratingFilter, setRatingFilter] = useState(0)
   const [typeFilter, setTypeFilter] = useState('')
-  const [mapCenter] = useState<[number, number]>([48.8566, 2.3522]) // Paris center
+  const located = establishments.find(e => e.latitude != null && e.longitude != null)
+  const mapCenter: [number, number] = located
+    ? [Number(located.latitude), Number(located.longitude)] : [48.8566, 2.3522]
 
   useEffect(() => {
-    // Fetch establishments for the city
-    const fetchEstablishments = async () => {
+    const c = new AbortController()
+    const fetchEstablishments = async (initial = false) => {
       try {
-        setLoading(true)
-        // This would fetch from API based on city
-        const response = await axios.get('/api/establishments/city/paris?validated_only=true')
-        setEstablishments(response.data)
+        if (initial) setLoading(true)
+        const response = await axios.get(`/api/establishments/city/${encodeURIComponent(city.trim())}?validated_only=true`, { signal: c.signal })
+        if (!c.signal.aborted) { setEstablishments(response.data); setUnavailable(false) }
       } catch (error) {
-        console.error('Failed to fetch establishments:', error)
+        if (!c.signal.aborted) { setEstablishments([]); setUnavailable(true) }
       } finally {
-        setLoading(false)
+        if (!c.signal.aborted) setLoading(false)
       }
     }
 
-    fetchEstablishments()
+    fetchEstablishments(true)
+    const timer = window.setInterval(() => fetchEstablishments(), 15000)
+    return () => { c.abort(); clearInterval(timer) }
   }, [city])
 
   const filteredEstablishments = establishments.filter(est => {
+    if (est.latitude == null || est.longitude == null) return false
     if (ratingFilter && est.google_rating < ratingFilter) return false
     if (typeFilter && est.type !== typeFilter) return false
     return true
   })
+
+  const helpIcon = L.divIcon({ className: 'help-marker', html: '+', iconSize: [28, 28], iconAnchor: [14, 14] })
 
   // Default marker icon for Leaflet
   const defaultIcon = L.icon({
@@ -78,6 +86,7 @@ const Map = ({ user, onLogout }: MapProps) => {
           <p>Discover the best bars, clubs & pubs around you</p>
         </div>
         <div className="header-actions">
+          <button className="secondary" onClick={() => navigate('/scout')}>Scanner un lieu</button>
           {user ? (
             <>
               <span className="user-info">Welcome, {user.username}</span>
@@ -141,10 +150,11 @@ const Map = ({ user, onLogout }: MapProps) => {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             {filteredEstablishments.map((est) => (
-              <Marker key={est.id} position={[est.latitude, est.longitude]} icon={defaultIcon}>
+              <Marker key={est.id} position={[est.latitude, est.longitude]} icon={est.help_until && Date.parse(est.help_until) > Date.now() ? helpIcon : defaultIcon}>
                 <Popup>
                   <div className="marker-popup">
                     <h3>{est.name}</h3>
+                    {est.help_until && Date.parse(est.help_until) > Date.now() && <strong>Point d’aide actif ce soir</strong>}
                     <p className="address">{est.address}</p>
                     <p className="rating">⭐ {est.google_rating}/5</p>
                     <button
@@ -162,7 +172,7 @@ const Map = ({ user, onLogout }: MapProps) => {
       </div>
 
       <div className="results-summary">
-        <p>{filteredEstablishments.length} establishments found</p>
+        <p role="status">{unavailable ? 'Carte temporairement indisponible' : filteredEstablishments.length + ' establishments found'}</p>
       </div>
     </div>
   )
